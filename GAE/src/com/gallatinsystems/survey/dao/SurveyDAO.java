@@ -37,7 +37,12 @@ import com.gallatinsystems.survey.domain.Survey;
 import com.gallatinsystems.survey.domain.SurveyContainer;
 import com.gallatinsystems.survey.domain.SurveyGroup;
 import com.gallatinsystems.survey.domain.Translation;
+import com.google.appengine.api.datastore.DatastoreServiceFactory;
+import com.google.appengine.api.datastore.Entity;
+import com.google.appengine.api.datastore.FetchOptions;
 import com.google.appengine.api.datastore.Key;
+import com.google.appengine.api.datastore.PropertyProjection;
+import com.google.appengine.api.datastore.Query;
 
 /**
  * Dao for manipulating survey objects
@@ -271,6 +276,21 @@ public class SurveyDAO extends BaseDAO<Survey> {
                 + Survey.class.getName());
         List<Key> results = (List<Key>) query.execute();
         return results;
+    }
+
+    /**
+     * Maps each survey group id to the id of one of its forms, the highest. Projects the group id
+     * rather than loading forms, which on large instances do not fit in memory.
+     */
+    public Map<Long, Long> mapSurveyGroupIdToSurveyId() {
+        Query query = new Query(Survey.class.getSimpleName())
+                .addProjection(new PropertyProjection("surveyGroupId", Long.class));
+        Map<Long, Long> result = new HashMap<>();
+        for (Entity e : DatastoreServiceFactory.getDatastoreService().prepare(query)
+                .asIterable(FetchOptions.Builder.withChunkSize(1000))) {
+            result.put((Long) e.getProperty("surveyGroupId"), e.getKey().getId());
+        }
+        return result;
     }
 
     public void saveTranslations(Survey survey) {

@@ -9,6 +9,9 @@ import com.google.appengine.tools.development.testing.LocalServiceTestHelper;
 import org.akvo.flow.api.app.DataStoreTestUtil;
 import org.junit.jupiter.api.AfterEach;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+
+import java.util.Collections;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -40,6 +43,17 @@ class SurveyDAOTest {
         Survey survey = surveyDAO.loadFullFormIncludingQuestionOptions(newSurvey.getObjectId(), true);
         assertEquals(1, survey.getQuestionGroupMap().values().size());
         assertEquals(1, survey.getQuestionGroupMap().get(survey.getQuestionGroupMap().firstKey()).getQuestionMap().values().size());
+    }
+
+    @Test
+    public void mapsEachSurveyGroupToOneOfItsForms() {
+        SurveyGroup withForms = dataStoreTestUtil.createSurveyGroup();
+        dataStoreTestUtil.createSurvey(withForms);
+        Survey lastForm = dataStoreTestUtil.createSurvey(withForms);
+
+        Map<Long, Long> map = new SurveyDAO().mapSurveyGroupIdToSurveyId();
+
+        assertEquals(Collections.singletonMap(withForms.getKey().getId(), lastForm.getKey().getId()), map);
     }
 
 }
