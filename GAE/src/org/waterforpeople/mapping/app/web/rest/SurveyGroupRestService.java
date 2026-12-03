@@ -36,7 +36,6 @@ import org.waterforpeople.mapping.app.util.DtoMarshaller;
 import org.waterforpeople.mapping.app.web.rest.dto.RestStatusDto;
 import org.waterforpeople.mapping.app.web.rest.dto.SurveyGroupPayload;
 
-import com.gallatinsystems.common.Constants;
 import com.gallatinsystems.survey.dao.SurveyDAO;
 import com.gallatinsystems.survey.dao.SurveyGroupDAO;
 import com.gallatinsystems.survey.dao.SurveyUtils;
@@ -83,30 +82,16 @@ public class SurveyGroupRestService {
         // if we are here, it is a regular request
         List<SurveyGroup> surveyGroups = surveyGroupDao.listAllFilteredByUserAuthorization();
 
-        // we do not need to filter the list of Survey entities (forms) i.e. we list *all* results
-        // as the list will be filtered later when processing the list of SurveyGroup entities
-        // (surveys) to include
-        List<Survey> surveys = surveyDao.list(Constants.ALL_RESULTS);
-
-        Map<Long, Survey> surveyGroupIdToSomeSurvey = new HashMap<>();
-
-        if (surveys != null) {
-            for (Survey s : surveys) {
-                Long sgId = (Long) s.getSurveyGroupId();
-                if (sgId != null) {
-                    surveyGroupIdToSomeSurvey.put(sgId, s);
-                }
-            }
-        }
+        // we do not need to filter the forms, as only those of the surveys listed above are used
+        Map<Long, Long> surveyGroupIdToSomeSurveyId = surveyDao.mapSurveyGroupIdToSurveyId();
 
         if (surveyGroups != null) {
             for (SurveyGroup sg : surveyGroups) {
                 SurveyGroupDto dto = new SurveyGroupDto();
                 DtoMarshaller.copyToDto(sg, dto);
-                Survey survey = surveyGroupIdToSomeSurvey.get(sg.getKey().getId());
-                if (survey != null) {
-                    // we don't want/need the full object
-                    dto.addSurvey(survey.getKey().getId());
+                Long surveyId = surveyGroupIdToSomeSurveyId.get(sg.getKey().getId());
+                if (surveyId != null) {
+                    dto.addSurvey(surveyId);
                 }
                 results.add(dto);
             }

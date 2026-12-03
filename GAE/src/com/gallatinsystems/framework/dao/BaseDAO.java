@@ -305,6 +305,10 @@ public class BaseDAO<T extends BaseDomain> {
         } else {
             this.prepareCursor(cursorString, pageSize, query);
         }
+        if (Constants.ALL_RESULTS.equals(cursorString)) {
+            // becomes the datastore chunk size; the default small batches cost a round trip each
+            query.getFetchPlan().setFetchSize(1000);
+        }
 
         results = (List<E>) query.execute();
         return results;
